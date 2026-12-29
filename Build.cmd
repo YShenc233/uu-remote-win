@@ -9,7 +9,7 @@ if not exist "%CSC%" (
   exit /b 1
 )
 if not exist "bin\" mkdir "bin"
-"%CSC%" /nologo /target:winexe /platform:anycpu /optimize+ /warnaserror /codepage:65001 /win32manifest:src\app.manifest /resource:docs\codex.txt,codex.txt /resource:LICENSE,LICENSE /out:bin\UULink.exe src\Guide.cs src\App.cs src\Bridge.cs src\Protocol.cs src\Resolver.cs src\Routes.cs
+"%CSC%" /nologo /target:winexe /platform:anycpu /optimize+ /warnaserror /codepage:65001 /win32manifest:src\app.manifest /resource:docs\codex.txt,codex.txt /resource:LICENSE,LICENSE /out:bin\UULink.exe /reference:System.Runtime.Serialization.dll src\Updates.cs src\Guide.cs src\App.cs src\Bridge.cs src\Protocol.cs src\Resolver.cs src\Routes.cs
 set "result=%errorlevel%"
 popd
 exit /b %result%

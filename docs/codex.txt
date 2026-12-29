@@ -1,4 +1,4 @@
-请在这台 Windows 10/11 电脑上用校园网配置网易 UU 远程。仅操作本机，保持当前网络，不用 Clash、订阅、热点或其他转发线路。
+请在这台 Windows 10/11 电脑上用校园网配置网易 UU 远程。仅操作本机，保持当前网络，只用杭电校园网直连。
 
 1. 先检查校园网认证、现有 UU Link 和 UU 的代理模式。记录原设置供恢复，不读取或展示密码、设备码、令牌。如已有远控会话或改动会断开当前连接，请先提醒我并暂停。
 2. 若缺少网易 UU 远程，从 https://uuyc.163.com/download/ 核实官方 Windows 安装包，核对签名，按需安装。若缺少 UU Link，从 https://github.com/YShenc233/uu-remote-win/releases/latest 获取 UULink.exe 和 SHA256SUMS.txt，用 Get-FileHash 核对 SHA256 匹配后放入固定的当前用户目录。助手未签名，校验不符或系统拦截就停下，不绕开安全提示。已有助手时不要重复启动或覆盖正在运行的文件。

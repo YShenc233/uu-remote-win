@@ -29,10 +29,29 @@ namespace UULink
             try { Run(); return 0; }
             catch(Exception e) { Console.WriteLine(e.GetType().Name+" "+e.Message); return 1; }
         }
+        static void Reject(Action action)
+        {
+            try { action(); }
+            catch(System.IO.InvalidDataException) { return; }
+            throw new Exception("Unexpected release accepted");
+        }
+        static Version FromJson(string json)
+        {
+            using(var stream=new System.IO.MemoryStream(System.Text.Encoding.UTF8.GetBytes(json)))
+                return Updates.ReadRelease(stream);
+        }
         static void Run()
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            string json=@"{""tag_name"":""v0.10.0"",""draft"":false,""prerelease"":false}";
+            Require(FromJson(json)>Updates.Parse("v0.9.9"),"Numeric version ordering");
+            Require(Updates.ReadLocation("https://github.com/YShenc233/uu-remote-win/releases/tag/v0.3.0")
+                ==new Version(0,3,0),"Release redirect");
+            Reject(()=>Updates.Parse("v1.0.0-beta"));
+            Reject(()=>Updates.ReadLocation("https://example.org/releases/tag/v9.9.9"));
+            Reject(()=>FromJson(json.Replace("false","true")));
+            Console.WriteLine("PASS: stable version, ordering, preview and origin");
             foreach(int dpi in new[]{96,120,144,192})
             {
                 string copied=null;

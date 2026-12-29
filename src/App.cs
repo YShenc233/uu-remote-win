@@ -9,12 +9,12 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-[assembly: System.Reflection.AssemblyVersion("0.2.0.0")]
+[assembly: System.Reflection.AssemblyVersion("0.3.0.0")]
 namespace UULink
 {
     static class App
     {
-        internal const string Title = "UU Link · Windows";
+        internal const string Title = "UU Link 连接助手";
         internal const string Product = @"Software\UULinkWin";
         internal const string Run = @"Software\Microsoft\Windows\CurrentVersion\Run";
         internal const string LaunchName = "UULinkWin";
@@ -52,17 +52,27 @@ namespace UULink
         internal readonly Label Probe,Last,Error;
         internal readonly CheckBox Backup;
         internal readonly NumericUpDown Port;
-        internal readonly Button Back,Apply;
+        internal readonly Button Back,Apply,Check,Releases;
+        internal readonly Label UpdateState;
         internal Details(float dpi):base(dpi)
         {
             LabelAt("设置与详情",24,19,320,41,23,true,ink);
             Back=ActionAt("返回",427,22,95,36,mint,sea);
-            LabelAt("最近一次检测",24,82,493,26,15,true,ink);
-            Probe=LabelAt("还没有检测",24,112,493,26,14,false,note);
-            LabelAt("最近一次连接记录",24,150,493,26,15,true,ink);
-            Last=LabelAt("暂无连接记录",24,180,496,26,13,false,note);
+            LabelAt("最近一次检测",24,117,493,26,15,true,ink);
+            LabelAt("当前版本   v"+Updates.Current,24,59,268,26,15,true,ink);
+            UpdateState=LabelAt("点击检查 GitHub 最新正式版",24,84,283,24,13,false,note);
+            Check=ActionAt("检查更新",316,66,107,37,sea,Color.White);
+            Releases=ActionAt("发布页",434,66,88,37,mint,sea);
+            Check.Click+=async delegate { await CheckUpdates(); };
+            Releases.Click+=delegate {
+                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Updates.Page) { UseShellExecute=true }); }
+                catch(Exception) { MessageBox.Show(this,Updates.Page,"请手动打开发布页"); }
+            };
+            Probe=LabelAt("还没有检测",24,142,493,26,14,false,note);
+            LabelAt("最近一次连接记录",24,170,493,26,15,true,ink);
+            Last=LabelAt("暂无连接记录",24,195,496,26,13,false,note);
             Last.AutoEllipsis=true;
-            LabelAt("HTTP 404 也可能表示接口可达。请在 UU 中确认是否已上线。",24,212,498,28,13,false,note);
+            LabelAt("HTTP 404 也可能表示接口可达。请在 UU 中确认是否已上线。",24,223,498,28,13,false,note);
             Backup=Put(new CheckBox { Text="允许使用本机 SOCKS5 备用端口" },28,270,343,36);
             Port=Put(new NumericUpDown { Minimum=1, Maximum=65535, Value=7897,
                 AccessibleName="备用端口", Enabled=false },395,275,123,33);
@@ -72,6 +82,29 @@ namespace UULink
             Error=LabelAt("",24,393,344,50,13,true,Hex("A33519"));
             Apply=ActionAt("保存设置",382,400,140,42,sea,Color.White);
         }
+        internal async Task CheckUpdates()
+        {
+            if(!Check.Enabled) return;
+            Check.Enabled=false;
+            UpdateState.ForeColor=note;
+            UpdateState.Text="正在查询 GitHub…";
+            try
+            {
+                Version latest=await Task.Run(()=>Updates.Latest());
+                if(IsDisposed) return;
+                UpdateState.ForeColor=sea;
+                UpdateState.Text=latest>Updates.Current ? "发现 v"+latest+"，请到发布页下载" :
+                    latest==Updates.Current ? "已是最新正式版" : "当前版本高于已发布版本";
+            }
+            catch(Exception)
+            {
+                if(IsDisposed) return;
+                UpdateState.ForeColor=Hex("A33519");
+                UpdateState.Text="查询失败，请重试或打开发布页";
+            }
+            finally { if(!IsDisposed) Check.Enabled=true; }
+        }
+
         internal void LoadPort(int saved)
         {
             Error.Text="";
