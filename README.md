@@ -1,32 +1,32 @@
 ![UU Link for Windows · 本机 SOCKS5 连接助手](docs/cover.svg)
 
 <p align="center">
-  <strong>给 Windows 10 / 11 上的网易 UU 远程多一条连接路径</strong>
+  <strong>网易 UU 远程连接助手 · Windows 10 / 11</strong>
 </p>
 <p align="center">
-  <a href="https://github.com/YShenc233/uu-remote-win/releases/latest"><strong>下载 Windows 版</strong></a> ·
+  <a href="https://github.com/YShenc233/uu-remote-win/releases/latest"><strong>下载</strong></a> ·
   <a href="#快速开始">快速开始</a> ·
   <a href="#检测失败怎么办">故障排查</a> ·
-  <a href="docs/testing.md">实测与测试</a> ·
+  <a href="docs/testing.md">实测</a> ·
   <a href="LICENSE">MIT</a>
 </p>
 
-当 UU 远程显示 **“无法连接至服务器”** 或 **`-100`**，尤其是换到手机热点就恢复时，可以用 UU Link 检查连接。它运行在本机，优先直连，保留 UU 客户端与网易之间的 TLS 会话。
+UU 远程在校园网报 **`-100`**，换成手机热点就能用？UU Link 会先尝试直连，再检查其他可用路径。UU 客户端始终自己验证网易的证书。
 
-**无须安装 Python、Node.js 或额外的 .NET SDK。** 默认不使用第三方代理，不改系统代理、DNS、防火墙或证书。
+**只需 Windows 自带的 .NET Framework。** 不改系统代理、DNS、防火墙或证书。
 
 > [!IMPORTANT]
-> 在本次 i-HDU 校园网实测中，普通直连和兼容模式都超时，启用已有的可用 SOCKS5 备用路径后，UU 接口连续 5 次通过 HTTPS 验证。工具本身不提供代理节点。请在有权使用的网络中运行。
+> 本次 i-HDU 实测中，直连和兼容模式都超时。接入已有的本机 SOCKS5 服务后，UU 接口连续 5 次通过 HTTPS 验证。备用功能默认关闭，工具不提供代理节点。请在有权使用的网络中运行。
 
 ## 快速开始
 
 1. 从 [Releases](https://github.com/YShenc233/uu-remote-win/releases/latest) 下载 `UULink-Windows.zip`，解压到固定目录，双击 **`UULink.exe`**。也可以[下载源码](https://github.com/YShenc233/uu-remote-win/archive/refs/heads/main.zip)，完整解压后双击 **`Start.cmd`**，首次运行会调用系统自带的 C# 编译器。
 2. 点 **检测连接**。看到 `TLS OK` 和 HTTP 状态码，说明本机可以通过助手访问 UU 接口。失败时请看[故障排查](#检测失败怎么办)。
-3. 打开 **UU 远程 → 设置 → 网络 → 代理设置 → 手动设置**，按下表填写，然后点 **检测 → 启用**。
+3. 打开 **UU 远程 → 设置 → 网络 → 代理设置 → 手动设置**，按下表填写。用户名和密码留空，然后点 **检测 → 启用**。
 
-| 协议类型 | 代理地址 | 端口 | 用户名与密码 |
-| :---: | :---: | :---: | :---: |
-| **SOCKS5** | **`127.0.0.1`** | **`17891`** | 留空 |
+| 协议类型 | 代理地址 | 端口 |
+| :---: | :---: | :---: |
+| **SOCKS5** | **`127.0.0.1`** | **`17891`** |
 
 点窗口右上角的 **×** 可以收起到托盘。双击托盘图标或再次运行程序可打开窗口。需要长期使用时，可勾选“登录 Windows 时启动”。
 
