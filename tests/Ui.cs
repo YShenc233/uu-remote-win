@@ -44,6 +44,8 @@ namespace UULink
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            Require(App.SameStartup(@"C:\Tools\UULink.exe --tray",@"c:\tools\uulink.exe --tray"),"Windows path case");
+            Require(!App.SameStartup(@"C:\A\UULink.exe --tray",@"C:\B\UULink.exe --tray"),"Other startup path");
             string json=@"{""tag_name"":""v0.10.0"",""draft"":false,""prerelease"":false}";
             Require(FromJson(json)>Updates.Parse("v0.9.9"),"Numeric version ordering");
             Require(Updates.ReadLocation("https://github.com/YShenc233/uu-remote-win/releases/tag/v0.3.0")

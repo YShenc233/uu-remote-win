@@ -9,7 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-[assembly: System.Reflection.AssemblyVersion("0.3.0.0")]
+[assembly: System.Reflection.AssemblyVersion("0.3.1.0")]
 namespace UULink
 {
     static class App
@@ -18,6 +18,10 @@ namespace UULink
         internal const string Product = @"Software\UULinkWin";
         internal const string Run = @"Software\Microsoft\Windows\CurrentVersion\Run";
         internal const string LaunchName = "UULinkWin";
+        internal static bool SameStartup(string expected, object saved)
+        {
+            return String.Equals(expected,saved as string,StringComparison.OrdinalIgnoreCase);
+        }
         const string ShowEvent = @"Local\UULinkWin.Show.17891";
 
         [STAThread]
@@ -176,7 +180,7 @@ namespace UULink
             if(saved<0 || saved>65535 || saved==Bridge.Port) saved=0;
             guide.SetMode(saved);
             using(var key=Registry.CurrentUser.OpenSubKey(App.Run))
-                guide.Startup.Checked=key!=null && command.Equals(key.GetValue(App.LaunchName));
+                guide.Startup.Checked=key!=null && App.SameStartup(command,key.GetValue(App.LaunchName));
 
             var menu=new ContextMenuStrip();
             menu.Items.Add("打开 UU Link",null,(s,e)=>ShowPanel());
@@ -257,7 +261,7 @@ namespace UULink
                 using(var key=Registry.CurrentUser.CreateSubKey(App.Run))
                 {
                     if(guide.Startup.Checked) key.SetValue(App.LaunchName,command);
-                    else if(command.Equals(key.GetValue(App.LaunchName)))
+                    else if(App.SameStartup(command,key.GetValue(App.LaunchName)))
                         key.DeleteValue(App.LaunchName,false);
                 }
             }
