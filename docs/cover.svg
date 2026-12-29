@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="308" viewBox="0 0 1120 308" role="img" aria-labelledby="title desc">
+  <title id="title">UU Link for Windows 10 and 11</title>
+  <desc id="desc">A local SOCKS5 bridge between a Windows PC and the UU service, with an optional backup route.</desc>
+  <defs>
+    <linearGradient id="night" x2="100%" y2="30%">
+      <stop stop-color="#0b1c32"/><stop offset="1" stop-color="#10384a"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#19e9c7" stop-opacity=".16"/><stop offset="1" stop-color="#1abbbe" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="14" cy="14" r="1.25" fill="#a6e3f6" opacity=".2"/>
+    </pattern>
+    <clipPath id="mask"><rect width="1120" height="308" rx="22"/></clipPath>
+  </defs>
+  <g clip-path="url(#mask)">
+    <rect width="1120" height="308" fill="url(#night)"/>
+    <path fill="url(#grid)" d="M485 0h635v308H485z"/>
+    <ellipse cx="816" cy="144" rx="350" ry="244" fill="url(#glow)"/>
+    <g stroke="#98e8ee" stroke-opacity=".12" fill="none">
+      <circle cx="814" cy="145" r="121"/><circle cx="814" cy="145" r="154"/>
+      <circle cx="814" cy="145" r="194"/><circle cx="814" cy="145" r="240"/>
+    </g>
+    <g font-family="Segoe UI, Arial, sans-serif">
+      <g transform="translate(58 49)">
+        <path fill="#6cf4d3" d="M0 0h11v11H0zm14 0h11v11H14zM0 14h11v11H0zm14 0h11v11H14z"/>
+        <text x="39" y="20" font-weight="600" font-size="20" fill="#c8e6ef" letter-spacing="2">WINDOWS 10 / 11</text>
+      </g>
+      <text x="51" y="178" font-weight="700" font-size="105" letter-spacing="-5" fill="#f6fbff">UU <tspan fill="#6cf4d3">Link</tspan></text>
+      <text x="58" y="243" font-family="Consolas, monospace" font-size="23" fill="#bed8e3">SOCKS5  <tspan fill="#6cf4d3">/</tspan>  127.0.0.1:17891</text>
+      <g fill="none" stroke-linecap="round" stroke-width="4">
+        <path d="M630 144H987" stroke="#5ff8cf"/>
+        <path d="M655 145C706 145 692 243 758 243H868C928 243 927 145 966 145" stroke="#ffbe76" stroke-width="3" stroke-dasharray="6 10"/>
+        <path d="M707 136l9 8-9 8m199-16 9 8-9 8" stroke="#78ffe2"/>
+      </g>
+      <g fill="#103045" stroke="#67ecd1" stroke-width="2.5">
+        <rect x="565" y="102" width="96" height="84" rx="22"/>
+        <rect x="961" y="102" width="96" height="84" rx="22"/>
+        <circle cx="814" cy="144" r="55" stroke-width="3"/>
+      </g>
+      <g stroke="#dcfbff" fill="none" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+        <rect x="588" y="124" width="50" height="34" rx="4"/><path d="M613 159v8m-12 0h24"/>
+        <path d="M996 159h29a12 12 0 0 0 0-24 17 17 0 0 0-33 4 10 10 0 0 0 4 20z"/>
+      </g>
+      <g fill="none" stroke="#6cf4d3" stroke-width="8" stroke-linecap="round">
+        <path d="M808 158a18 18 0 1 1 0-28m12 0a18 18 0 1 1 0 28M803 144h22"/>
+      </g>
+      <g font-family="Consolas, monospace" font-size="17" text-anchor="middle" letter-spacing="2">
+        <text x="613" y="218" fill="#cae8ef">PC</text>
+        <text x="1009" y="218" fill="#cae8ef">UU API</text>
+        <text x="814" y="65" fill="#79ffe5">DIRECT</text>
+        <rect x="759" y="227" width="110" height="32" rx="16" fill="#153749"/>
+        <text x="814" y="249" fill="#ffca94">BACKUP</text>
+      </g>
+    </g>
+  </g>
+</svg>
