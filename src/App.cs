@@ -9,6 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
+[assembly: System.Reflection.AssemblyVersion("0.2.0.0")]
 namespace UULink
 {
     static class App
@@ -46,23 +47,53 @@ namespace UULink
         }
     }
 
+    internal sealed class Details : Sheet
+    {
+        internal readonly Label Probe,Last,Error;
+        internal readonly CheckBox Backup;
+        internal readonly NumericUpDown Port;
+        internal readonly Button Back,Apply;
+        internal Details(float dpi):base(dpi)
+        {
+            LabelAt("设置与详情",24,19,320,41,23,true,ink);
+            Back=ActionAt("返回",427,22,95,36,mint,sea);
+            LabelAt("最近一次检测",24,82,493,26,15,true,ink);
+            Probe=LabelAt("还没有检测",24,112,493,26,14,false,note);
+            LabelAt("最近一次连接记录",24,150,493,26,15,true,ink);
+            Last=LabelAt("暂无连接记录",24,180,496,26,13,false,note);
+            Last.AutoEllipsis=true;
+            LabelAt("HTTP 404 也可能表示接口可达。请在 UU 中确认是否已上线。",24,212,498,28,13,false,note);
+            Backup=Put(new CheckBox { Text="允许使用本机 SOCKS5 备用端口" },28,270,343,36);
+            Port=Put(new NumericUpDown { Minimum=1, Maximum=65535, Value=7897,
+                AccessibleName="备用端口", Enabled=false },395,275,123,33);
+            Backup.CheckedChanged+=delegate { Port.Enabled=Backup.Checked; };
+            LabelAt("只用校园网时请关闭。开启后，连接较慢时会尝试另一项本机服务，",24,316,500,23,13,false,note);
+            LabelAt("该服务可见目标域名。UU 远程里的端口始终填 17891。",24,340,500,23,13,false,note);
+            Error=LabelAt("",24,393,344,50,13,true,Hex("A33519"));
+            Apply=ActionAt("保存设置",382,400,140,42,sea,Color.White);
+        }
+        internal void LoadPort(int saved)
+        {
+            Error.Text="";
+            Backup.Checked=saved!=0;
+            Port.Value=saved==0?7897:saved;
+        }
+        internal bool ReadPort(out int value)
+        {
+            value=Backup.Checked?(int)Port.Value:0;
+            Error.Text=value==Bridge.Port?"备用端口不能填 17891。":"";
+            return value!=Bridge.Port;
+        }
+    }
+
     class PanelWindow : Form
     {
-        readonly Color ink = Color.FromArgb(20,40,65);
-        readonly Color muted = Color.FromArgb(73,95,116);
-        readonly Color ocean = Color.FromArgb(0,108,106);
-        readonly Color pale = Color.FromArgb(225,245,242);
         readonly Bridge bridge;
-        readonly Label result;
-        readonly Label last;
-        readonly NumericUpDown port;
-        readonly CheckBox backup;
-        readonly CheckBox auto;
-        readonly Button check;
+        readonly Guide guide;
+        readonly Details details;
         readonly NotifyIcon trayIcon;
         readonly System.Windows.Forms.Timer timer;
-        bool exiting;
-        bool updating;
+        bool exiting,updating;
         readonly string command = "\"" + Application.ExecutablePath + "\" --tray";
 
         [DllImport("user32.dll")]
@@ -88,171 +119,155 @@ namespace UULink
 
         internal PanelWindow(EventWaitHandle signal, bool startInTray)
         {
-            Text = App.Title;
-            Icon = Mark();
-            BackColor = Color.White;
-            ForeColor = ink;
-            Font = new Font("Microsoft YaHei UI",10f);
-            AutoScaleDimensions = new SizeF(96,96);
-            AutoScaleMode = AutoScaleMode.Dpi;
-            ClientSize = new Size(512,426);
-            FormBorderStyle = FormBorderStyle.FixedSingle;
-            StartPosition = FormStartPosition.CenterScreen;
-            MaximizeBox = false;
+            Text=App.Title;
+            Icon=Mark();
+            AutoScaleMode=AutoScaleMode.None;
+            float dpi;
+            using(var g=CreateGraphics()) dpi=g.DpiX;
+            guide=new Guide(dpi,Clipboard.SetText);
+            details=new Details(dpi) { Visible=false };
+            BackColor=guide.BackColor;
+            AutoScroll=true;
+            FormBorderStyle=FormBorderStyle.FixedSingle;
+            MaximizeBox=false;
+            StartPosition=FormStartPosition.CenterScreen;
+            var work=Screen.FromHandle(Handle).WorkingArea;
+            int h=Math.Min(guide.Height,work.Height-guide.Px(58));
+            ClientSize=new Size(Math.Min(work.Width-24,guide.Width+
+                (h<guide.Height?SystemInformation.VerticalScrollBarWidth:0)),h);
+            Controls.Add(guide);
+            Controls.Add(details);
+            int saved=0;
+            using(var key=Registry.CurrentUser.OpenSubKey(App.Product))
+                if(key!=null) Int32.TryParse(Convert.ToString(key.GetValue("FallbackPort",0)),out saved);
+            if(saved<0 || saved>65535 || saved==Bridge.Port) saved=0;
+            guide.SetMode(saved);
+            using(var key=Registry.CurrentUser.OpenSubKey(App.Run))
+                guide.Startup.Checked=key!=null && command.Equals(key.GetValue(App.LaunchName));
 
-            TextAt("UU Link",24,14,200,40,20,true,ink);
-            Label online = TextAt("●   正在监听",366,23,118,30,10,true,ocean);
-            online.TextAlign = ContentAlignment.MiddleCenter;
-            online.BackColor = pale;
-            TextAt("在 UU 远程 → 设置 → 网络 → 手动设置中填写",25,62,470,27,10,false,muted);
-            Label endpoint = TextAt("  SOCKS5      127.0.0.1      17891",26,96,460,54,15,true,ink);
-            endpoint.BackColor = Color.FromArgb(241,246,250);
-            endpoint.Font = new Font("Consolas",15f,FontStyle.Bold);
-
-            int saved = 0;
-            using (var key = Registry.CurrentUser.OpenSubKey(App.Product))
-            {
-                if (key != null) Int32.TryParse(Convert.ToString(key.GetValue("FallbackPort",0)),out saved);
-            }
-            if (saved < 0 || saved > 65535 || saved == Bridge.Port) saved=0;
-            backup = new CheckBox { Text="直连失败时使用本机 SOCKS5 备用端口", Checked=saved!=0 };
-            Place(backup,26,163,342,32);
-            port = new NumericUpDown { Minimum=1,Maximum=65535,Value=saved==0?7897:saved,Enabled=saved!=0 };
-            Place(port,383,166,102,32);
-            auto = new CheckBox { Text="登录 Windows 时启动并最小化到托盘" };
-            using (var key = Registry.CurrentUser.OpenSubKey(App.Run))
-                auto.Checked = key != null && command.Equals(key.GetValue(App.LaunchName));
-            Place(auto,26,201,450,32);
-
-            result = TextAt("等待检测",26,247,462,29,12,true,ink);
-            last = TextAt("仅转发 UU 相关 HTTPS 连接",26,278,462,27,9,false,muted);
-            last.AutoEllipsis=true;
-            check = MakeButton("检测连接",26,320,172,ocean,Color.White);
-            Button hide = MakeButton("收起到托盘",211,320,145,pale,ocean);
-            Button quit = MakeButton("退出",369,320,117,Color.FromArgb(241,246,250),muted);
-            TextAt("退出前，请先将 UU 远程改回“不使用代理”。",26,379,465,30,9,false,muted);
-            var menu = new ContextMenuStrip();
+            var menu=new ContextMenuStrip();
             menu.Items.Add("打开 UU Link",null,(s,e)=>ShowPanel());
             menu.Items.Add("退出",null,(s,e)=>Quit());
-            trayIcon = new NotifyIcon { Icon=Icon, Text=App.Title, ContextMenuStrip=menu };
-            trayIcon.DoubleClick += (s,e)=>ShowPanel();
-
-            bridge = new Bridge(Report) { FallbackPort=saved };
+            trayIcon=new NotifyIcon { Icon=Icon,Text=App.Title,ContextMenuStrip=menu };
+            trayIcon.DoubleClick+=delegate { ShowPanel(); };
+            bridge=new Bridge(Report) { FallbackPort=saved };
             bridge.Start();
             trayIcon.Visible=true;
-            timer = new System.Windows.Forms.Timer { Interval=400 };
-            timer.Tick += delegate { if (signal.WaitOne(0)) ShowPanel(); };
+            timer=new System.Windows.Forms.Timer { Interval=400 };
+            timer.Tick+=delegate { if(signal.WaitOne(0)) ShowPanel(); };
             timer.Start();
-            backup.CheckedChanged += delegate { SavePort(); };
-            port.ValueChanged += delegate { if (backup.Checked) SavePort(); };
-            auto.CheckedChanged += delegate { SaveStartup(); };
-            check.Click += async delegate { await Test(); };
-            hide.Click += delegate { Hide(); };
-            quit.Click += delegate { Quit(); };
-            Shown += delegate { if (startInTray) Hide(); };
-            FormClosing += delegate(object sender,FormClosingEventArgs e) {
-                if (!exiting && e.CloseReason == CloseReason.UserClosing)
+            guide.Startup.CheckedChanged+=delegate { SaveStartup(); };
+            guide.Test.Click+=async delegate { await Test(); };
+            guide.Minimize.Click+=delegate { Hide(); };
+            guide.Exit.Click+=delegate { Quit(); };
+            guide.Settings.Click+=delegate {
+                details.LoadPort(bridge.FallbackPort);
+                SwitchPage(true);
+            };
+            details.Back.Click+=delegate { SwitchPage(false); };
+            details.Apply.Click+=delegate { SavePort(); };
+            Shown+=delegate { if(startInTray) Hide(); else guide.Test.Select(); };
+            FormClosing+=delegate(object sender,FormClosingEventArgs e) {
+                if(!exiting && e.CloseReason==CloseReason.UserClosing)
                 { e.Cancel=true; Hide(); }
             };
-            FormClosed += delegate {
+            FormClosed+=delegate {
                 timer.Dispose();
                 trayIcon.Visible=false; trayIcon.Dispose(); menu.Dispose();
                 bridge.Dispose();
             };
         }
 
-        void Place(Control item,int x,int y,int width,int height)
+        void SwitchPage(bool settings)
         {
-            item.SetBounds(x,y,width,height);
-            Controls.Add(item);
-        }
-
-        Label TextAt(string text,int x,int y,int w,int h,float size,bool bold,Color color)
-        {
-            var label = new Label { Text=text, ForeColor=color, TextAlign=ContentAlignment.MiddleLeft,
-                Font=new Font("Microsoft YaHei UI",size,bold?FontStyle.Bold:FontStyle.Regular) };
-            Place(label,x,y,w,h);
-            return label;
-        }
-
-        Button MakeButton(string text,int x,int y,int w,Color fill,Color fg)
-        {
-            var button = new Button { Text=text, BackColor=fill, ForeColor=fg,
-                FlatStyle=FlatStyle.Flat, Cursor=Cursors.Hand };
-            button.FlatAppearance.BorderSize=0;
-            Place(button,x,y,w,43);
-            return button;
+            AutoScrollPosition=Point.Empty;
+            guide.Visible=!settings;
+            details.Visible=settings;
+            if(settings) details.Back.Select(); else guide.Test.Select();
         }
 
         void Report(string message)
         {
-            if (!IsHandleCreated || IsDisposed) return;
-            try { BeginInvoke((Action)(()=>last.Text=DateTime.Now.ToString("HH:mm:ss")+"   "+message)); }
-            catch (InvalidOperationException) { }
+            if(!IsHandleCreated || IsDisposed) return;
+            try { BeginInvoke((Action)(()=>details.Last.Text=DateTime.Now.ToString("HH:mm:ss")+"   "+message)); }
+            catch(InvalidOperationException) { }
         }
 
         void SavePort()
         {
-            if (updating) return;
-            int value=backup.Checked?(int)port.Value:0;
-            if (value == Bridge.Port)
+            int value;
+            if(!details.ReadPort(out value)) return;
+            if(value!=bridge.FallbackPort)
             {
-                result.Text="备用端口不能与监听端口相同";
-                updating=true;
-                port.Value=bridge.FallbackPort == 0 ? 7897 : bridge.FallbackPort;
-                updating=false;
-                return;
+                try
+                {
+                    using(var key=Registry.CurrentUser.CreateSubKey(App.Product))
+                        key.SetValue("FallbackPort",value,RegistryValueKind.DWord);
+                }
+                catch(Exception) { details.Error.Text="无法保存设置，仍使用原有模式。"; return; }
+                bridge.FallbackPort=value;
+                guide.SetMode(value);
+                guide.Status.ForeColor=guide.ink;
+                guide.Status.Text="模式已更改，请重新检测";
+                guide.Hint.Text="新连接会使用刚保存的设置。";
+                guide.Test.Text="检测连接";
+                details.Probe.Text="模式已更改，等待检测";
             }
-            port.Enabled=backup.Checked;
-            bridge.FallbackPort=value;
-            result.Text="设置已更新，请重新检测";
-            try
-            {
-                using (var key = Registry.CurrentUser.CreateSubKey(App.Product))
-                    key.SetValue("FallbackPort",value,RegistryValueKind.DWord);
-            }
-            catch (Exception) { result.Text="设置仅在本次运行有效"; }
+            SwitchPage(false);
         }
 
         void SaveStartup()
         {
-            if (updating) return;
+            if(updating) return;
             try
             {
-                using (var key = Registry.CurrentUser.CreateSubKey(App.Run))
+                using(var key=Registry.CurrentUser.CreateSubKey(App.Run))
                 {
-                    if (auto.Checked) key.SetValue(App.LaunchName,command);
-                    else if (command.Equals(key.GetValue(App.LaunchName)))
+                    if(guide.Startup.Checked) key.SetValue(App.LaunchName,command);
+                    else if(command.Equals(key.GetValue(App.LaunchName)))
                         key.DeleteValue(App.LaunchName,false);
                 }
             }
-            catch (Exception)
+            catch(Exception)
             {
-                updating=true; auto.Checked=!auto.Checked; updating=false;
-                result.Text="无法保存登录启动设置";
+                updating=true; guide.Startup.Checked=!guide.Startup.Checked; updating=false;
+                MessageBox.Show(this,"无法保存登录启动设置。",App.Title);
             }
         }
 
         async Task Test()
         {
-            check.Enabled=backup.Enabled=port.Enabled=false;
-            result.ForeColor=ink;
-            result.Text="正在验证 UU 接口的证书和 HTTP 响应…";
+            guide.Test.Enabled=guide.Settings.Enabled=false;
+            guide.Status.ForeColor=guide.ink;
+            guide.Status.Text="正在连接 UU 服务器…";
+            guide.Hint.Text="正在验证证书和服务器响应，请稍候。";
+            guide.Test.Text="检测中…";
             try
             {
                 string state=await Task.Run(()=>Bridge.Probe(Bridge.Port));
-                result.ForeColor=ocean;
-                result.Text="接口可达   ·   "+state;
+                if(IsDisposed) return;
+                details.Probe.Text=DateTime.Now.ToString("HH:mm:ss")+"   "+state;
+                guide.ShowResult(true);
             }
-            catch (Exception e)
+            catch(Exception e)
             {
-                result.ForeColor=Color.FromArgb(170,65,30);
-                result.Text="检测失败   ·   "+e.GetType().Name;
+                if(IsDisposed) return;
+                details.Probe.Text=DateTime.Now.ToString("HH:mm:ss")+"   "+e.GetType().Name;
+                guide.ShowResult(false);
             }
-            finally { check.Enabled=backup.Enabled=true; port.Enabled=backup.Checked; }
+            finally
+            {
+                if(!IsDisposed) guide.Test.Enabled=guide.Settings.Enabled=true;
+            }
         }
 
         void ShowPanel() { Show(); WindowState=FormWindowState.Normal; Activate(); }
-        void Quit() { exiting=true; Close(); }
+        void Quit()
+        {
+            if(MessageBox.Show("若 UU 远程仍在使用助手，请先恢复原代理设置，否则会断开连接。\n确定退出 UU Link 吗？",
+                App.Title,MessageBoxButtons.OKCancel,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)
+                !=DialogResult.OK) return;
+            exiting=true; Close();
+        }
     }
 }

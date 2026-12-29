@@ -9,6 +9,10 @@ set "SOURCES=src\Bridge.cs src\Protocol.cs src\Resolver.cs src\Routes.cs"
 if errorlevel 1 goto failed
 "bin\Offline.exe"
 if errorlevel 1 goto failed
+"%CSC%" /nologo /warnaserror /codepage:65001 /main:UULink.Ui /win32manifest:src\app.manifest /resource:docs\codex.txt,codex.txt /out:bin\Ui.exe %SOURCES% src\Guide.cs src\App.cs tests\Ui.cs
+if errorlevel 1 goto failed
+"bin\Ui.exe"
+if errorlevel 1 goto failed
 if /i not "%~1"=="probe" goto done
 "%CSC%" /nologo /warnaserror /codepage:65001 /out:bin\Probe.exe %SOURCES% tests\Probe.cs
 if errorlevel 1 goto failed
