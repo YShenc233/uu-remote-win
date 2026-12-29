@@ -10,8 +10,6 @@ Windows 10 / 11　｜　单文件免安装　｜　[杭电校园网实测](docs/
 
 </div>
 
-<p align="center"><img src="docs/guide.png" width="548" alt="深蓝色 UU Link 连接助手。检测通过后显示 UU 服务器可达。下方的地址和端口按钮可分别复制。"></p>
-
 <a id="manual"></a>
 ## 手动配置，只做三步
 
@@ -144,6 +142,6 @@ Windows 10 / 11　｜　单文件免安装　｜　[杭电校园网实测](docs/
 
 ---
 
-参考 [wucongkai 的校园网排查记录](https://github.com/wucongkai/uu-remote-macos-network-fix/blob/main/docs/diagnosis.md) 和[原项目](https://github.com/wucongkai/uu-remote-macos-network-fix)的思路，Windows 版用 C# 独立实现。手绘示意图由 AI 生成，应用截图来自 WinForms 实际渲染。
+参考 [wucongkai 的校园网排查记录](https://github.com/wucongkai/uu-remote-macos-network-fix/blob/main/docs/diagnosis.md) 和[原项目](https://github.com/wucongkai/uu-remote-macos-network-fix)的思路，Windows 版用 C# 独立实现。手绘示意图由 AI 生成。
 
 [MIT License](LICENSE) · 社区维护，与网易或 UU 官方无隶属关系。
