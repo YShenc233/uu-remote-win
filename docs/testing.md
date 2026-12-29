@@ -6,7 +6,7 @@
 
 | 环境 | 已验证 | 尚未验证 |
 | --- | --- | --- |
-| Windows 11 x64 | 系统 C# 编译器、WinForms 启动、回环监听、离线测试、HTTPS 探测 | 其他设备的远控会话 |
+| Windows 11 x64 | 系统 C# 编译器、WinForms、回环监听、离线测试、HTTPS 探测、UU 客户端联网与设备列表 | 对另一台设备的远控会话 |
 | Windows 10 | 使用微软 .NET Framework 4.6 参考程序集编译通过 | Windows 10 真机运行 |
 | 网络切换 | 本地模拟直连 → 兼容 → 备用 → 直连 | 实际跨 Wi-Fi 漫游、断网后的会话保持 |
 
@@ -14,7 +14,7 @@ Windows 10 最早随附 .NET Framework 4.6，后续系统使用更新版本。�
 
 ## 网络对照
 
-在同一台 Windows 11 电脑、同一个 i-HDU 网络上，对 `api.nrd.nie.163.com:443` 做对照。没有使用真实账号请求，也没有把令牌交给测试程序。
+在同一台 Windows 11 电脑、同一个 i-HDU 网络上，对 `api.nrd.nie.163.com:443` 做对照。接口探测只访问根路径，不带凭据。客户端验收由 UU 自己处理已保存的登录状态。
 
 | 测试 | 当次结果 |
 | --- | --- |
@@ -22,6 +22,8 @@ Windows 10 最早随附 .NET Framework 4.6，后续系统使用更新版本。�
 | 直连及兼容分段，不设备用 | 未取得可用 TLS 响应 |
 | 已有代理沿用网易域名直连规则 | 仍然失败 |
 | 将 UU 的 `nrd.nie.163.com` 域名组的 443 请求指向可达节点，开启本机备用 | 连续 5 次探测均返回 `TLS OK / HTTP 404` |
+| 使用 UU Link 0.1.0 验证客户端的四个 API 域名 | `api`、`api-ipv4`、`api-event`、`api-dcdn` 均通过 TLS 校验并收到 HTTP 响应 |
+| UU 远程 4.52.0.7792 启用本机 SOCKS5 | 内置检测通过，错误码 `-100` 消失。客户端诊断从 `disconnected` 变为 `connected`，设备列表查询成功 |
 
 以上是一次环境记录。早期备用节点曾出现连接重置，不能把 5 次成功外推为长期可用率。服务端以 404 回应根路径的 HEAD 请求不等同于登录成功，也不证明能建立远程桌面会话。
 
@@ -48,7 +50,16 @@ Windows 10 最早随附 .NET Framework 4.6，后续系统使用更新版本。�
 curl.exe --proxy socks5h://127.0.0.1:17891 --head --max-time 16 --silent --show-error --output NUL --write-out "HTTP=%{http_code} verify=%{ssl_verify_result}" https://api.nrd.nie.163.com/
 ```
 
-请同时确认 curl 成功退出、HTTP 状态码不是 000，并且 `verify=0`。最后回到 UU 远程点“检测”和“启用”，确认能刷新设备列表。报告问题时只需提供系统版本、测试路径、状态码和错误类别。请勿贴出设备码、账号、代理订阅或完整日志。
+请同时确认 curl 成功退出、HTTP 状态码不是 000，并且 `verify=0`。最后回到 UU 远程点“检测”和“启用”，确认能刷新设备列表。
+
+如果安装目录的 `bin` 下带有 `uuyc-cli.exe`，可在该目录打开 PowerShell 查看 UU 自身的状态。以下命令只显示版本和联网状态。
+
+```powershell
+(.\uuyc-cli.exe status --json | ConvertFrom-Json).data |
+    Select-Object appVersion, serviceStatus, networkStatus
+```
+
+报告问题时只需提供系统版本、测试路径、状态码和错误类别。请勿贴出设备码、账号、代理订阅或完整日志。
 
 ## 协议限制
 
