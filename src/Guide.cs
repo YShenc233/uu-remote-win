@@ -11,8 +11,8 @@ namespace UULink
     internal class Sheet : Panel
     {
         internal static Color Hex(string value) { return ColorTranslator.FromHtml("#"+value); }
-        internal readonly Color ink=Hex("182F32"), sea=Hex("056B59"), mint=Hex("D5F6E9"),
-            note=Hex("506664"), paper=Hex("FFFEF8"), sun=Hex("FFE58A"), line=Hex("CFDDD6");
+        internal readonly Color ink=Hex("F2F8FF"), sea=Hex("98DCCF"), mint=Hex("25334A"),
+            note=Hex("A5B9D2"), paper=Hex("141C2B"), line=Hex("31415B");
         internal readonly float scale;
         internal int Px(int n) { return (int)Math.Round(n*scale); }
         internal Sheet(float dpi)
@@ -75,9 +75,9 @@ namespace UULink
                 Graphics g=e.Graphics;
                 g.Clear(Surface.IsEmpty?Parent.BackColor:Surface);
                 g.SmoothingMode=SmoothingMode.AntiAlias;
-                var fill=Enabled?(hover?ControlPaint.Dark(BackColor,.06f):BackColor):Hex("DEE9E6");
+                var fill=Enabled?(hover?ControlPaint.Light(BackColor,.12f):BackColor):Hex("30435C");
                 Box(g,fill,fill,0,0,Width-1,Height-1,Height*.23f);
-                TextRenderer.DrawText(g,Text,Font,ClientRectangle,Enabled?ForeColor:Hex("485E58"),
+                TextRenderer.DrawText(g,Text,Font,ClientRectangle,Enabled?ForeColor:Hex("C2DAFA"),
                     TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine);
                 if(Focused && ShowFocusCues)
                     ControlPaint.DrawFocusRectangle(g,Rectangle.Inflate(ClientRectangle,-4,-4),ForeColor,fill);
@@ -89,52 +89,75 @@ namespace UULink
     {
         internal readonly Button Test,Settings,Prompt,Minimize,Exit,Address,Port;
         internal readonly CheckBox Startup;
-        internal readonly Label Status,Hint,Mode;
+        internal readonly Label Status,Mode;
         internal readonly string Instructions;
         readonly System.Windows.Forms.Timer feedback=new System.Windows.Forms.Timer { Interval=1800 };
         readonly Action<string> copy;
+        internal readonly Button Help;
+        int bars;
         internal Guide(float dpi,Action<string> copyText) : base(dpi)
         {
             copy=copyText;
             using(var reader=new StreamReader(Assembly.GetExecutingAssembly().GetManifestResourceStream("codex.txt")))
                 Instructions=reader.ReadToEnd().Trim();
-            LabelAt("UU Link",69,12,121,42,26,true,ink,"Segoe UI");
-            Mode=LabelAt("",198,19,210,30,13,true,sea);
-            Settings=ActionAt("设置与详情",417,17,108,34,Hex("EAF1ED"),ink,13);
 
-            Status=LabelAt("先检测 UU 服务器",69,82,296,30,18,true,ink);
-            Hint=LabelAt("先完成校园网认证，再点「检测连接」。",70,113,309,24,13,false,note);
-            Test=ActionAt("检测连接",391,88,132,45,sea,Color.White,15);
-            LabelAt("打开网易 UU 远程，填入这三项",69,159,450,30,17,true,ink);
-            LabelAt("设置  →  网络  →  代理设置  →  手动设置",70,191,452,23,14,false,note);
-            LabelAt("协议",84,231,76,21,13,false,note);
-            LabelAt("地址",183,231,80,21,13,false,note);
-            LabelAt("端口",384,231,75,21,13,false,note);
-            LabelAt("SOCKS5",83,252,83,30,18,true,ink,"Consolas");
-            LabelAt("127.0.0.1",182,252,103,30,18,true,ink,"Consolas");
-            LabelAt("17891",383,252,63,30,18,true,ink,"Consolas");
-            Address=ActionAt("复制",295,251,57,30,mint,sea,13,Hex("F2F7F2"));
-            Port=ActionAt("复制",454,251,57,30,mint,sea,13,Hex("F2F7F2"));
+            LabelAt("UU Link",23,13,90,37,18,true,ink,"Segoe UI");
+            LabelAt("杭电校园网",117,17,119,30,13,false,ink);
+            Settings=ActionAt("设置与详情",415,16,110,34,paper,ink,13);
+            Settings.TabIndex=100;
+            Status=LabelAt("检测 UU 服务器",22,142,504,36,22,true,ink);
+            Mode=LabelAt("",22,180,504,26,14,false,sea);
+            Status.TextAlign=Mode.TextAlign=ContentAlignment.MiddleCenter;
+            Test=ActionAt("检测连接",190,222,168,42,sea,paper,16);
+            Help=ActionAt("如何配置  →",212,274,124,30,paper,ink,13);
+            for(int i=0;i<3;i++)
+                LabelAt(new[]{"协议类型","代理地址","端口"}[i],30+165*i,322,150,24,13,false,note)
+                    .TextAlign=ContentAlignment.MiddleCenter;
+            LabelAt("SOCKS5",30,355,150,36,16,true,ink,"Consolas").TextAlign=ContentAlignment.MiddleCenter;
+            Address=ActionAt(HostText,195,355,150,36,mint,sea,14);
+            Port=ActionAt(PortText,360,355,150,36,mint,sea,14);
             Address.AccessibleName="复制地址 127.0.0.1";
             Port.AccessibleName="复制端口 17891";
-            LabelAt("用户名、密码都留空。",70,296,424,22,13,false,note);
-            LabelAt("在 UU 中点「检测」，通过后点「启用」",69,330,462,30,17,true,ink);
-            LabelAt("刷新设备列表，确认 -100 消失。保持助手在托盘运行。",70,361,462,24,13,false,note);
-            Startup=Put(new CheckBox { Text="登录时自动启动",ForeColor=ink,Font=Face(13,false) },24,420,141,34);
-            Prompt=ActionAt("复制 Codex 提示词",167,418,154,38,paper,sea,13);
-            Minimize=ActionAt("收起到托盘",333,418,115,38,mint,sea,13);
-            Exit=ActionAt("退出",459,418,65,38,paper,note,13);
-            Settings.TabIndex=100;
+            Startup=Put(new CheckBox{Text="登录时自动启动",ForeColor=ink,Font=Face(13,false)},26,422,146,36);
+            Prompt=ActionAt("复制 Codex 提示词",174,422,147,36,paper,ink,13);
+            Minimize=ActionAt("收起到托盘",334,422,114,36,mint,ink,13);
+            Exit=ActionAt("退出",455,422,70,36,paper,ink,13);
+            Help.Click+=delegate {
+                using(var window=new Form { Text="如何配置 UU 远程", StartPosition=FormStartPosition.CenterParent,
+                    FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false,
+                    BackColor=paper,AutoScaleMode=AutoScaleMode.None,ShowInTaskbar=false,AutoScroll=true })
+                using(var instructions=new Sheet(dpi))
+                {
+                    instructions.Size=new Size(Px(500),Px(362));
+                    instructions.LabelAt("在网易 UU 远程里配置",23,16,455,36,21,true,ink);
+                    instructions.LabelAt("01    检测校园网连接",23,67,451,26,15,true,sea);
+                    instructions.LabelAt("完成校园网认证，在助手点「检测连接」。",23,95,451,23,14,false,ink);
+                    instructions.LabelAt("02    设置 → 网络 → 代理设置 → 手动设置",23,132,451,26,15,true,sea);
+                    instructions.LabelAt("选择 SOCKS5，地址填 127.0.0.1，端口填 17891。",23,160,451,24,14,false,ink);
+                    instructions.LabelAt("用户名和密码都留空。",23,185,451,23,14,false,ink);
+                    instructions.LabelAt("03    在 UU 中检测并启用",23,222,451,26,15,true,sea);
+                    instructions.LabelAt("刷新设备列表，确认 -100 消失。保持助手在托盘运行。",23,250,451,24,14,false,ink);
+                    Button close=instructions.ActionAt("知道了",351,301,124,39,sea,paper);
+                    close.DialogResult=DialogResult.OK;
+                    window.AcceptButton=window.CancelButton=close;
+                    App.DarkCaption(window);
+                    window.ClientSize=new Size(instructions.Width,Math.Min(instructions.Height,Screen.FromControl(this).WorkingArea.Height-Px(50)));
+                    window.Controls.Add(instructions);
+                    window.ShowDialog(this);
+                }
+            };
             feedback.Tick+=delegate { ResetCopy(); };
             Address.Click+=delegate { Copy(Address,"127.0.0.1"); };
             Port.Click+=delegate { Copy(Port,"17891"); };
             Prompt.Click+=delegate { Copy(Prompt,Instructions); };
             SetMode(0);
         }
+        const string HostText="127.0.0.1  复制",PortText="17891  复制";
+
         void ResetCopy()
         {
             feedback.Stop();
-            Address.Text=Port.Text="复制";
+            Address.Text=HostText; Port.Text=PortText;
             Prompt.Text="复制 Codex 提示词";
         }
         void Copy(Button key,string value)
@@ -151,52 +174,42 @@ namespace UULink
         }
         internal void SetMode(int port)
         {
-            Mode.ForeColor=port==0?sea:Hex("92400E");
-            Mode.Text=port==0?"直连模式  ·  备用已关":"备用已开  ·  "+port;
+            Mode.ForeColor=port==0?sea:Hex("FFCA79");
+            Mode.Text=port==0?"直连模式":"备用已开  ·  "+port;
+            Signal(0);
+        }
+        internal void Signal(int count)
+        {
+            bars=count;
+            Invalidate(new Rectangle(Px(239),Px(74),Px(70),Px(58)));
         }
         internal void ShowResult(bool ok)
         {
-            Status.Text=ok?"能连上 UU 服务器":"暂时连不上 UU 服务器";
-            Status.ForeColor=ok?sea:Hex("A33519");
-            Hint.Text=ok?"接下来请到 UU 里完成设置。":"先确认校园网已认证，再重试或查看详情。";
+            Status.Text=ok?"UU 服务器可达":"连接失败，请检查校园网认证";
+            Status.ForeColor=ok?ink:Hex("FFB5A7");
+            Signal(ok?5:-1);
             Test.Text=ok?"重新检测":"重试";
         }
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
             Graphics g=e.Graphics;
-            g.SmoothingMode=SmoothingMode.AntiAlias;
+            var saved=g.Save();
             g.ScaleTransform(scale,scale);
-            using(var edge=new Pen(line,1.3f))
-            using(var dark=new Pen(ink,2.3f))
-            using(var yellow=new Pen(sun,6))
-            using(var foam=new SolidBrush(mint))
-            using(var gold=new SolidBrush(sun))
-            using(var text=new SolidBrush(ink))
-            using(var font=new Font("Segoe UI",16,FontStyle.Bold,GraphicsUnit.Pixel))
+            using(var pen=new Pen(line))
+            using(var fill=new SolidBrush(sea))
+            using(var off=new SolidBrush(Hex("425773")))
             {
-                dark.StartCap=dark.EndCap=LineCap.Round;
-                g.DrawLine(yellow,74,47,164,45);
-                g.FillEllipse(foam,23,22,23,23);
-                g.FillEllipse(gold,36,22,23,23);
-                g.DrawEllipse(dark,23,22,23,23);
-                g.DrawEllipse(dark,36,22,23,23);
-                g.DrawLine(dark,53,16,56,12);
-                g.DrawLine(dark,59,20,64,18);
-                g.DrawLine(edge,24,65,524,65);
-                g.DrawLine(edge,24,402,524,402);
-                g.DrawLine(edge,38,97,38,345);
-                int i=0;
-                foreach(int y in new[]{97,174,345})
+                foreach(int y in new[]{61,310,404}) g.DrawLine(pen,24,y,524,y);
+                for(int i=0;i<5;i++) g.FillRectangle(i<bars?fill:off,244+i*13,116-9*i,8,11+9*i);
+                if(bars<0)
                 {
-                    g.FillEllipse(i==0?gold:foam,24,y-14,28,28);
-                    g.DrawEllipse(dark,24,y-14,28,28);
-                    g.DrawString((++i).ToString(),font,text,31.3f,y-11f);
+                    pen.Width=3;
+                    pen.Color=Hex("FFB5A7");
+                    g.DrawLine(pen,241,127,305,77);
                 }
-                Box(g,Hex("F2F7F2"),line,70,223,454,68,11);
-                foreach(int x in new[]{167,368}) g.DrawLine(edge,x,235,x,280);
             }
-            g.ResetTransform();
+            g.Restore(saved);
         }
     }
 }

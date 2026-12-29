@@ -9,7 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-[assembly: System.Reflection.AssemblyVersion("0.3.1.0")]
+[assembly: System.Reflection.AssemblyVersion("0.4.0.0")]
 namespace UULink
 {
     static class App
@@ -23,6 +23,16 @@ namespace UULink
             return String.Equals(expected,saved as string,StringComparison.OrdinalIgnoreCase);
         }
         const string ShowEvent = @"Local\UULinkWin.Show.17891";
+
+        [DllImport("dwmapi.dll")]
+        static extern int DwmSetWindowAttribute(IntPtr window,int attribute,ref int value,int size);
+        internal static void DarkCaption(Form form)
+        {
+            if(SystemInformation.HighContrast) return;
+            int enabled=1;
+            // DWMWA_USE_IMMERSIVE_DARK_MODE. Older Windows versions ignore unsupported attributes.
+            DwmSetWindowAttribute(form.Handle,20,ref enabled,sizeof(int));
+        }
 
         [STAThread]
         static int Main(string[] args)
@@ -60,31 +70,37 @@ namespace UULink
         internal readonly Label UpdateState;
         internal Details(float dpi):base(dpi)
         {
-            LabelAt("设置与详情",24,19,320,41,23,true,ink);
-            Back=ActionAt("返回",427,22,95,36,mint,sea);
-            LabelAt("最近一次检测",24,117,493,26,15,true,ink);
-            LabelAt("当前版本   v"+Updates.Current,24,59,268,26,15,true,ink);
-            UpdateState=LabelAt("点击检查 GitHub 最新正式版",24,84,283,24,13,false,note);
-            Check=ActionAt("检查更新",316,66,107,37,sea,Color.White);
-            Releases=ActionAt("发布页",434,66,88,37,mint,sea);
+            LabelAt("设置与详情",24,11,320,41,21,true,ink);
+            Back=ActionAt("返回",427,14,95,34,mint,sea);
+            LabelAt("最近一次检测",24,146,493,26,15,true,ink);
+            LabelAt("当前版本   v"+Updates.Current,24,70,268,26,15,true,ink);
+            UpdateState=LabelAt("点击检查 GitHub 最新正式版",24,96,283,24,13,false,note);
+            Check=ActionAt("检查更新",316,77,107,37,sea,paper);
+            Releases=ActionAt("发布页",434,77,88,37,mint,sea);
             Check.Click+=async delegate { await CheckUpdates(); };
             Releases.Click+=delegate {
                 try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Updates.Page) { UseShellExecute=true }); }
                 catch(Exception) { MessageBox.Show(this,Updates.Page,"请手动打开发布页"); }
             };
-            Probe=LabelAt("还没有检测",24,142,493,26,14,false,note);
-            LabelAt("最近一次连接记录",24,170,493,26,15,true,ink);
-            Last=LabelAt("暂无连接记录",24,195,496,26,13,false,note);
+            Probe=LabelAt("还没有检测",24,172,493,26,14,false,note);
+            LabelAt("最近一次连接记录",24,203,493,26,15,true,ink);
+            Last=LabelAt("暂无连接记录",24,229,496,26,13,false,note);
             Last.AutoEllipsis=true;
-            LabelAt("HTTP 404 也可能表示接口可达。请在 UU 中确认是否已上线。",24,223,498,28,13,false,note);
-            Backup=Put(new CheckBox { Text="允许使用本机 SOCKS5 备用端口" },28,270,343,36);
+            LabelAt("HTTP 404 也可能表示接口可达。请在 UU 中确认是否已上线。",24,252,498,28,13,false,note);
+            Backup=Put(new CheckBox { Text="允许使用本机 SOCKS5 备用端口" },28,302,343,36);
             Port=Put(new NumericUpDown { Minimum=1, Maximum=65535, Value=7897,
-                AccessibleName="备用端口", Enabled=false },395,275,123,33);
+                AccessibleName="备用端口", BackColor=mint, ForeColor=ink, Enabled=false },395,307,123,33);
             Backup.CheckedChanged+=delegate { Port.Enabled=Backup.Checked; };
-            LabelAt("只用校园网时请关闭。开启后，连接较慢时会尝试另一项本机服务，",24,316,500,23,13,false,note);
-            LabelAt("该服务可见目标域名。UU 远程里的端口始终填 17891。",24,340,500,23,13,false,note);
-            Error=LabelAt("",24,393,344,50,13,true,Hex("A33519"));
-            Apply=ActionAt("保存设置",382,400,140,42,sea,Color.White);
+            LabelAt("只用校园网时请关闭。开启后，连接较慢时会尝试另一项本机服务，",24,342,500,23,13,false,note);
+            LabelAt("该服务可见目标域名。UU 远程里的端口始终填 17891。",24,367,500,23,13,false,note);
+            Error=LabelAt("",24,410,344,50,13,true,Hex("FFB5A7"));
+            Apply=ActionAt("保存设置",382,415,140,42,sea,paper);
+        }
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            base.OnPaint(e);
+            using(var pen=new Pen(line))
+                foreach(int y in new[]{59,132,291,400}) e.Graphics.DrawLine(pen,Px(24),Px(y),Px(524),Px(y));
         }
         internal async Task CheckUpdates()
         {
@@ -103,7 +119,7 @@ namespace UULink
             catch(Exception)
             {
                 if(IsDisposed) return;
-                UpdateState.ForeColor=Hex("A33519");
+                UpdateState.ForeColor=Hex("FFB5A7");
                 UpdateState.Text="查询失败，请重试或打开发布页";
             }
             finally { if(!IsDisposed) Check.Enabled=true; }
@@ -140,10 +156,10 @@ namespace UULink
         {
             using (var bmp = new Bitmap(64,64))
             using (var g = Graphics.FromImage(bmp))
-            using (var pen = new Pen(Color.FromArgb(102,239,205),7))
+            using (var pen = new Pen(Color.FromArgb(152,220,207),7))
             {
                 g.SmoothingMode = SmoothingMode.AntiAlias;
-                using (var dark = new SolidBrush(Color.FromArgb(14,41,64)))
+                using (var dark = new SolidBrush(Color.FromArgb(20,28,43)))
                     g.FillEllipse(dark,0,0,64,64);
                 pen.StartCap=pen.EndCap=LineCap.Round;
                 g.DrawArc(pen,11,18,27,27,45,270);
@@ -168,6 +184,7 @@ namespace UULink
             FormBorderStyle=FormBorderStyle.FixedSingle;
             MaximizeBox=false;
             StartPosition=FormStartPosition.CenterScreen;
+            App.DarkCaption(this);
             var work=Screen.FromHandle(Handle).WorkingArea;
             int h=Math.Min(guide.Height,work.Height-guide.Px(58));
             ClientSize=new Size(Math.Min(work.Width-24,guide.Width+
@@ -245,8 +262,8 @@ namespace UULink
                 bridge.FallbackPort=value;
                 guide.SetMode(value);
                 guide.Status.ForeColor=guide.ink;
+
                 guide.Status.Text="模式已更改，请重新检测";
-                guide.Hint.Text="新连接会使用刚保存的设置。";
                 guide.Test.Text="检测连接";
                 details.Probe.Text="模式已更改，等待检测";
             }
@@ -276,8 +293,8 @@ namespace UULink
         {
             guide.Test.Enabled=guide.Settings.Enabled=false;
             guide.Status.ForeColor=guide.ink;
-            guide.Status.Text="正在连接 UU 服务器…";
-            guide.Hint.Text="正在验证证书和服务器响应，请稍候。";
+            guide.Status.Text="正在检测…";
+            guide.Signal(3);
             guide.Test.Text="检测中…";
             try
             {
