@@ -205,6 +205,48 @@ namespace UULink
             await Write(output,second);
         }
 
+        // Parse only the status of the synthetic HEAD request. This code is never
+        // used on application traffic. Refuse a partial line rather than a false OK.
+        static async Task<string> HttpLine(Stream stream)
+        {
+            var line=new StringBuilder();
+            while(line.Length<512)
+            {
+                byte b=(await Read(stream,1))[0];
+                if(b=='\r')
+                {
+                    if((await Read(stream,1))[0]=='\n') return line.ToString();
+                    break;
+                }
+                if(b=='\n' || b==0) break;
+                line.Append((char)b);
+            }
+            throw new InvalidDataException("Invalid HTTP line");
+        }
+
+        internal static async Task<int> ResponseStatus(Stream stream)
+        {
+            // A limited number of informational replies may precede the final response.
+            for(int n=0;n<4;n++)
+            {
+                string line=await HttpLine(stream);
+                if(line.Length<12 || !(line.StartsWith("HTTP/1.0 ",StringComparison.Ordinal) ||
+                    line.StartsWith("HTTP/1.1 ",StringComparison.Ordinal)) || (line.Length>12 && line[12]!=' '))
+                    throw new InvalidDataException("Invalid HTTP version or status");
+                int code=0;
+                for(int i=9;i<=11;i++)
+                {
+                    if(line[i]<'0' || line[i]>'9') throw new InvalidDataException("Invalid HTTP status");
+                    code=10*code+(line[i]-'0');
+                }
+                if(code>=200 && code<=599) return code;
+                if(code<100 || code==101 || code>599) throw new InvalidDataException("Invalid final HTTP status");
+                for(int h=0;(await HttpLine(stream)).Length!=0;h++)
+                    if(h>=16) throw new InvalidDataException("Too many interim headers");
+            }
+            throw new InvalidDataException("No final HTTP status");
+        }
+
         internal static bool IsServerHello(byte[] bytes)
         {
             return bytes.Length >= 6 && bytes[0] == 22 && bytes[1] == 3 &&

@@ -59,13 +59,60 @@ namespace UULink
                 string copied=null;
                 using(var page=new Guide(dpi,s=>copied=s))
                 using(var settings=new Details(dpi))
+                using(var checks=new Checks(dpi,s=>copied=s))
                 {
                     page.CreateControl();
                     settings.CreateControl();
+                    checks.CreateControl();
+                    checks.BeginRun(0);
+                    Require(!checks.Copy.Enabled && !checks.Back.Enabled && !checks.Retry.Enabled,"One diagnostic run at a time");
+                    Layout(checks);
+                    var sample=new ProbeResult[Diagnostics.Hosts.Length+1];
+                    for(int i=0;i<sample.Length;i++)
+                    {
+                        var trace=new Diagnostics();
+                        trace.Candidate();
+                        trace.Reach(i==0?Phase.Complete:Phase.Hello);
+                        sample[i]=new ProbeResult(trace,i==0?404:0);
+                        checks.SetRow(i,sample[i]);
+                    }
+                    checks.Finish(sample);
+                    Require(checks.Summary.Text.StartsWith("1 / 4") && checks.Retry.Enabled,"Partial API success");
+                    Layout(checks);
+                    checks.Copy.PerformClick();
+                    Require(copied.Contains("api-ipv4.nrd.nie.163.com") && copied.Contains("HTTP 404")
+                            && !copied.Contains("127.0.0.1"),"Minimal diagnostics copy");
+                    Require(copied.Contains("uuyc.163.com") && checks.Summary.Text.Contains("官网"),"Website control is separate from API success");
+                    Require(Diagnostics.Summary(sample).Contains("部分接口"),"A partial success must not turn the home screen green");
+                    sample[4]=sample[0];
+                    sample[0]=sample[1];
+                    checks.SetRow(0,sample[0]);
+                    checks.SetRow(4,sample[4]);
+                    checks.Finish(sample);
+                    Require(Diagnostics.CountPassed(sample)==0 && Diagnostics.Summary(sample).Contains("官网可达"),"Website success never counts as a working UU API");
+                    Layout(checks);
+                    page.ShowResult(false,Diagnostics.Summary(sample));
+                    Layout(page);
+                    for(int i=0;i<4;i++) sample[i]=sample[4];
+                    Require(Diagnostics.CountPassed(sample)==4 && Diagnostics.Summary(sample).StartsWith("四个"),"All API checks passed");
+                    checks.Finish(null);
+                    Require(!checks.Copy.Enabled && !checks.Report().Contains("404"),"Network change drops stale success");
                     Layout(page);
                     page.ShowResult(false);
                     Layout(page);
                     Require(page.Test.Text=="重试","Failure recovery");
+                    Require(!page.Status.Text.Contains("认证"),"A generic connection error is not a campus login verdict");
+                    foreach (Phase stage in Enum.GetValues(typeof(Phase)))
+                    {
+                        var trace=new Diagnostics();
+                        trace.Reach(stage);
+                        var result=new ProbeResult(trace,stage==Phase.Complete?404:0);
+                        settings.Advice.Text=Diagnostics.Advice(stage);
+                        settings.Probe.Text="12:34:56   "+result.Detail;
+                        page.ShowResult(result.Ok,Diagnostics.Reason(stage));
+                        Layout(page);
+                        Layout(settings);
+                    }
                     page.ShowResult(true);
                     Require(page.Test.Text=="重新检测","Retry recovery");
                     page.SetMode(65535);

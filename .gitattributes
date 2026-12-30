@@ -3,3 +3,5 @@
 *.cs text eol=lf
 *.md text eol=lf
 *.svg text eol=lf
+*.manifest text eol=lf
+docs/codex.txt text eol=lf

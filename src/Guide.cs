@@ -130,8 +130,8 @@ namespace UULink
                 {
                     instructions.Size=new Size(Px(500),Px(362));
                     instructions.LabelAt("在网易 UU 远程里配置",23,16,455,36,21,true,ink);
-                    instructions.LabelAt("01    检测校园网连接",23,67,451,26,15,true,sea);
-                    instructions.LabelAt("完成校园网认证，在助手点「检测连接」。",23,95,451,23,14,false,ink);
+                    instructions.LabelAt("01    检测 UU 主接口",23,67,451,26,15,true,sea);
+                    instructions.LabelAt("确认 i-HDU 能上网，在助手点「检测连接」。",23,95,451,23,14,false,ink);
                     instructions.LabelAt("02    设置 → 网络 → 代理设置 → 手动设置",23,132,451,26,15,true,sea);
                     instructions.LabelAt("选择 SOCKS5，地址填 127.0.0.1，端口填 17891。",23,160,451,24,14,false,ink);
                     instructions.LabelAt("用户名和密码都留空。",23,185,451,23,14,false,ink);
@@ -183,9 +183,9 @@ namespace UULink
             bars=count;
             Invalidate(new Rectangle(Px(239),Px(74),Px(70),Px(58)));
         }
-        internal void ShowResult(bool ok)
+        internal void ShowResult(bool ok,string message=null)
         {
-            Status.Text=ok?"UU 服务器可达":"连接失败，请检查校园网认证";
+            Status.Text=message??(ok?"UU 服务器可达":"检测失败，请查看详情");
             Status.ForeColor=ok?ink:Hex("FFB5A7");
             Signal(ok?5:-1);
             Test.Text=ok?"重新检测":"重试";

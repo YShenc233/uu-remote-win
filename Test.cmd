@@ -4,7 +4,7 @@ pushd "%~dp0" || exit /b 1
 set "CSC=%SystemRoot%\Microsoft.NET\Framework\v4.0.30319\csc.exe"
 if not exist "%CSC%" set "CSC=%SystemRoot%\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 if not exist "bin\" mkdir "bin"
-set "SOURCES=src\Bridge.cs src\Protocol.cs src\Resolver.cs src\Routes.cs"
+set "SOURCES=src\Bridge.cs src\Protocol.cs src\Resolver.cs src\Routes.cs src\Diagnostics.cs src\NetworkState.cs"
 "%CSC%" /nologo /warnaserror /codepage:65001 /out:bin\Offline.exe %SOURCES% tests\Offline.cs
 if errorlevel 1 goto failed
 "bin\Offline.exe"
